@@ -14,7 +14,8 @@ services:
       DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
       N8N_HOST: ${N8N_HOST}
       N8N_PROTOCOL: https
-      WEBHOOK_URL: https://${N8N_HOST}/
+      N8N_WEBHOOK_URL: https://${N8N_HOST}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
       TZ: ${TZ}
     volumes:
       - ./data/n8n:/home/node/.n8n
@@ -69,7 +70,9 @@ services:
       - proxy
 
   minio:
-    image: minio/minio:latest
+    # MinIO removed its public images in 2026. Silo is a maintained,
+    # drop-in MinIO fork: same S3 API, data format and MINIO_* variables.
+    image: pgsty/silo:latest
     container_name: minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -85,6 +88,10 @@ services:
     image: adguard/adguardhome:latest
     container_name: adguardhome
     restart: unless-stopped
+    ports:
+      # Admin setup wizard / dashboard. Public by request; can be
+      # proxied later with HTTPS via Nginx Proxy Manager.
+      - "3000:3000"
     volumes:
       - ./data/adguard/work:/opt/adguardhome/work
       - ./data/adguard/conf:/opt/adguardhome/conf
